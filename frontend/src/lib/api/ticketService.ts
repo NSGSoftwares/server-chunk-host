@@ -7,6 +7,11 @@ export interface Ticket {
     id: string;
     subject: string;
     description: string;
+    customer_phone: string;
+    customer_name: string;
+    account_type: string;
+    server_name: string;
+    cloud_user_name?: string;
     status: TicketStatus;
     priority: TicketPriority;
     created_by_name: string;
@@ -32,8 +37,12 @@ export const ticketService = {
         const { data } = await api.get<Ticket>(`/tickets/${id}/`);
         return data;
     },
-    create: async (payload: { subject: string; description: string; priority: TicketPriority }) => {
+    create: async (payload: { subject?: string; description: string; priority?: TicketPriority; customer_phone?: string; customer_name?: string; account_type?: "VM" | "RENTAL" | ""; server_name?: string }) => {
         const { data } = await api.post<Ticket>("/tickets/", payload);
+        return data;
+    },
+    cloudUsers: async () => {
+        const { data } = await api.get<Array<{id:string;name:string;phone:string;account_type:string;server_name:string}>>("/tickets/cloud-users/");
         return data;
     },
     update: async (id: string, payload: Partial<Ticket>) => {

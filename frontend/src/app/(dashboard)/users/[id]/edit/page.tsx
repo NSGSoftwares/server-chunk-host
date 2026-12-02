@@ -193,12 +193,20 @@ export default function UserEditPage({
                         Edit {user.username}
                     </h2>
                     <p className="text-sm text-[var(--color-muted-foreground)]">
-                        Update profile, resources, and Windows access
+                        {isVMUser ? "Update profile, resources, and Windows access" : "Update the rental user profile"}
                     </p>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5 dashboard-sticky-form">
+                {!isVMUser && (
+                    <Card className="border-amber-500/30 bg-amber-500/5">
+                        <CardContent className="flex items-start gap-3 p-4 text-sm text-[var(--color-muted-foreground)]">
+                            <Shield className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                            <p>Rental access policy is locked: no RDP, C: drive, Control Panel, or additional Windows group privileges.</p>
+                        </CardContent>
+                    </Card>
+                )}
                 {/* ─── Personal Details ─── */}
                 <Card>
                     <CardHeader>
@@ -226,7 +234,7 @@ export default function UserEditPage({
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">Login Credentials</CardTitle>
-                        <CardDescription>Reset the Windows RDP password (leave blank to keep current)</CardDescription>
+                        <CardDescription>{isVMUser ? "Reset the Windows account password (leave blank to keep current)" : "Update the CloudPanel portal login password (leave blank to keep current)"}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

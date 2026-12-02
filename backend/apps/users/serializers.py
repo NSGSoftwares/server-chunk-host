@@ -187,6 +187,9 @@ class CloudUserSerializer(serializers.ModelSerializer):
             # For VM users (full server), None means Unlimited connections
             data["max_connections"] = instance.max_connections
         elif instance.subscription_type == CloudUser.SubscriptionType.RENTAL:
+            data["rdp_access"] = False
+            data["block_main_drive"] = True
+            data["block_control_panel"] = True
             try:
                 subscription = instance.subscription
             except Subscription.DoesNotExist:
@@ -378,6 +381,9 @@ class ConfigureCloudUserSerializer(serializers.Serializer):
                 raise serializers.ValidationError({"server_name": "Server Name is required"})
             if not attrs.get("rental_name"):
                 raise serializers.ValidationError({"rental_name": "Rental Name is required"})
+            attrs["rdp_access"] = False
+            attrs["block_main_drive"] = True
+            attrs["block_control_panel"] = True
 
         target_server_id = attrs.get("target_server_id")
         if target_server_id:
@@ -474,9 +480,9 @@ class ConfigureCloudUserSerializer(serializers.Serializer):
             instance.user_cannot_change_password = validated.get("user_cannot_change_password", False)
             instance.password_never_expires = validated.get("password_never_expires", True)
             instance.is_disabled = validated.get("is_disabled", False)
-            instance.block_main_drive = bool(validated.get("block_main_drive", False))
-            instance.block_control_panel = bool(validated.get("block_control_panel", False))
-            instance.rdp_access = bool(validated.get("rdp_access", True))
+            instance.block_main_drive = True
+            instance.block_control_panel = True
+            instance.rdp_access = False
 
         # Portal login password (instance.password_hash) is never touched from
         # this endpoint — it was set once at Step 1 (CreateCloudUserSerializer)
@@ -644,6 +650,11 @@ class UpdateCloudUserSerializer(serializers.ModelSerializer):
             leaked = forbidden & set(attrs.keys())
             for k in leaked:
                 attrs.pop(k, None)
+
+        if instance and instance.subscription_type == CloudUser.SubscriptionType.RENTAL:
+            attrs["rdp_access"] = False
+            attrs["block_main_drive"] = True
+            attrs["block_control_panel"] = True
 
         new_server = attrs.get("target_server")
         if new_server and instance and new_server != instance.target_server:

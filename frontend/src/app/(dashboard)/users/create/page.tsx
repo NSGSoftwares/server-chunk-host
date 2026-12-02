@@ -449,9 +449,9 @@ function Phase2({ userId, form, set, onBack, onSuccess, canAssignVm, canAssignRe
                 user_cannot_change_password: form.user_cannot_change_password,
                 password_never_expires: form.password_never_expires,
                 is_disabled: form.is_disabled,
-                block_main_drive: form.block_main_drive,
-                block_control_panel: form.block_control_panel,
-                rdp_access: form.rdp_access,
+                block_main_drive: true,
+                block_control_panel: true,
+                rdp_access: false,
             });
         }
 
@@ -688,7 +688,7 @@ function Phase2({ userId, form, set, onBack, onSuccess, canAssignVm, canAssignRe
                             <CardTitle className="text-base flex items-center gap-2">
                                 <Cloud className="h-4 w-4 text-emerald-500" /> Rental User Configuration
                             </CardTitle>
-                            <CardDescription>Shared cloud rental with connection limits.</CardDescription>
+                            <CardDescription>Shared cloud rental with connection limits. Rental accounts never receive RDP, C: drive, Control Panel, or additional Windows group access.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

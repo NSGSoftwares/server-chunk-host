@@ -378,6 +378,7 @@ export function Sidebar({ collapsed, mobileOpen = false, onMobileClose }: Sideba
     const visibleNav = useMemo(() => {
         const canSee = (item: NavItem): boolean => {
             if (user?.role === "SUPER_ADMIN") return true;
+            if (item.href === ROUTES.TICKETS) return true;
             if (item.roles && !hasRole(...item.roles)) return false;
             if (user?.role === "CLOUD_USER") return item.href === ROUTES.DASHBOARD;
             if (item.children && item.children.length > 0) return item.children.some(canSee);

@@ -22,6 +22,7 @@ import {
     type Ticket,
 } from "@/lib/api";
 import { toast } from "sonner";
+import { useAuthStore } from "@/store/authStore";
 
 const statusVariant: Record<string, "info" | "warning" | "success" | "muted"> = {
     OPEN: "info",
@@ -38,6 +39,8 @@ const STATUS_OPTIONS = [
 ];
 
 export default function TicketsPage() {
+    const user = useAuthStore((s) => s.user);
+    const isCloudUser = user?.role === "CLOUD_USER";
     const qc = useQueryClient();
     const [search, setSearch] = useState("");
 
@@ -52,11 +55,18 @@ export default function TicketsPage() {
         subject: "",
         description: "",
         priority: "NORMAL" as TicketPriority,
+        customer_phone: "",
+        customer_name: "",
+        account_type: "" as "VM" | "RENTAL" | "",
+        server_name: "",
     });
+
+    const { data: cloudUsers = [] } = useQuery({ queryKey: ["ticket-cloud-users"], queryFn: ticketService.cloudUsers, enabled: !isCloudUser });
 
     const { data, isLoading } = useQuery({
         queryKey: ["tickets", search],
         queryFn: () => ticketService.list({ search: search || undefined }),
+        refetchInterval: 10000,
     });
 
     const rows = data?.results ?? [];
@@ -74,7 +84,7 @@ export default function TicketsPage() {
             }
             setShowCreate(false);
             setEditTicket(null);
-            setForm({ subject: "", description: "", priority: "NORMAL" });
+            setForm({ subject: "", description: "", priority: "NORMAL", customer_phone: "", customer_name: "", account_type: "", server_name: "" });
             qc.invalidateQueries({ queryKey: ["tickets"] });
         } catch {
             toast.error(editTicket ? "Failed to update ticket" : "Failed to create ticket");
@@ -88,6 +98,10 @@ export default function TicketsPage() {
             subject: ticket.subject,
             description: ticket.description,
             priority: ticket.priority,
+            customer_phone: ticket.customer_phone,
+            customer_name: ticket.customer_name,
+            account_type: ticket.account_type as "VM" | "RENTAL" | "",
+            server_name: ticket.server_name,
         });
         setEditTicket(ticket);
         setShowCreate(false);
@@ -146,7 +160,7 @@ export default function TicketsPage() {
     const closeForm = () => {
         setShowCreate(false);
         setEditTicket(null);
-        setForm({ subject: "", description: "", priority: "NORMAL" });
+        setForm({ subject: "", description: "", priority: "NORMAL", customer_phone: "", customer_name: "", account_type: "", server_name: "" });
     };
 
     return (
@@ -174,7 +188,7 @@ export default function TicketsPage() {
                         icon={<Plus className="h-4 w-4" />}
                         onClick={() => {
                             setEditTicket(null);
-                            setForm({ subject: "", description: "", priority: "NORMAL" });
+                            setForm({ subject: "", description: "", priority: "NORMAL", customer_phone: "", customer_name: "", account_type: "", server_name: "" });
                             setShowCreate((v) => !v);
                         }}
                     >
@@ -192,23 +206,21 @@ export default function TicketsPage() {
                     </CardHeader>
                     <CardContent>
                         <form onSubmit={handleFormSubmit} className="space-y-3">
-                            <Input
-                                label="Subject"
-                                required
-                                value={form.subject}
-                                onChange={(e) =>
-                                    setForm((p) => ({ ...p, subject: e.target.value }))
-                                }
-                            />
+                            {!isCloudUser && <>
+                                <Input label="Phone no." required value={form.customer_phone} onChange={(e) => setForm((p) => ({ ...p, customer_phone: e.target.value }))} />
+                                <Input label="Customer name" required value={form.customer_name} onChange={(e) => setForm((p) => ({ ...p, customer_name: e.target.value }))} />
+                                <Select label="User" required value={form.account_type} onChange={(e) => setForm((p) => ({ ...p, account_type: e.target.value as "VM" | "RENTAL" | "" }))} options={[{label:"Select user type",value:""},{label:"VM",value:"VM"},{label:"Rental",value:"RENTAL"}]} />
+                                <Input label="Server name" value={form.server_name} onChange={(e) => setForm((p) => ({ ...p, server_name: e.target.value }))} />
+                            </>}
                             <Textarea
-                                label="Description"
+                                label="Problem description"
                                 required
                                 value={form.description}
                                 onChange={(e) =>
                                     setForm((p) => ({ ...p, description: e.target.value }))
                                 }
                             />
-                            <Select
+                            {!isCloudUser && <Select
                                 label="Priority"
                                 value={form.priority}
                                 onChange={(e) =>
@@ -223,7 +235,7 @@ export default function TicketsPage() {
                                     { label: "High", value: "HIGH" },
                                     { label: "Urgent", value: "URGENT" },
                                 ]}
-                            />
+                            />}
                             <div className="flex justify-end gap-2">
                                 <Button type="button" variant="outline" onClick={closeForm}>
                                     Cancel
@@ -260,7 +272,7 @@ export default function TicketsPage() {
                                     onChange={(e) => toggleAll(e.target.checked)}
                                 />
                             </TableHead>
-                            <TableHead>Subject</TableHead>
+                            <TableHead>Customer / Problem</TableHead>
                             <TableHead className="w-44">Status</TableHead>
                             <TableHead className="hidden md:table-cell">Priority</TableHead>
                             <TableHead className="hidden lg:table-cell">Updated</TableHead>
@@ -291,17 +303,18 @@ export default function TicketsPage() {
                                     </TableCell>
                                     <TableCell>
                                         <p className="font-medium text-[var(--color-foreground)]">
-                                            {t.subject}
+                                            {t.customer_name || t.cloud_user_name || t.subject}
                                         </p>
                                         <p className="text-xs text-[var(--color-muted-foreground)]">
-                                            {t.created_by_name}
+                                            {[t.customer_phone, t.account_type, t.server_name].filter(Boolean).join(" · ") || t.created_by_name}
                                         </p>
+                                        <p className="mt-1 max-w-lg truncate text-xs text-[var(--color-muted-foreground)]">{t.description}</p>
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex items-center gap-2 min-w-[9.5rem]">
-                                            <Select
+                                                <Select
                                                 value={t.status}
-                                                disabled={updatingStatusId === t.id}
+                                                    disabled={isCloudUser || updatingStatusId === t.id}
                                                 onChange={(e) =>
                                                     handleStatusChange(
                                                         t.id,
@@ -325,6 +338,7 @@ export default function TicketsPage() {
                                                 variant="ghost"
                                                 icon={<Edit className="h-3.5 w-3.5" />}
                                                 onClick={() => handleEditClick(t)}
+                                                disabled={isCloudUser}
                                             />
                                             <Button
                                                 size="xs"
@@ -332,6 +346,7 @@ export default function TicketsPage() {
                                                 className="text-[var(--color-destructive)] hover:opacity-80"
                                                 icon={<Trash2 className="h-3.5 w-3.5" />}
                                                 onClick={() => handleDelete(t.id)}
+                                                disabled={isCloudUser}
                                             />
                                             <Link href={`/tickets/${t.id}`}>
                                                 <Button size="xs" variant="outline">

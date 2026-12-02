@@ -14,21 +14,25 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ticketService, type TicketStatus } from "@/lib/api";
 import { toast } from "sonner";
 import { ROUTES } from "@/lib/routes";
+import { useAuthStore } from "@/store/authStore";
 
 export default function TicketDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = use(params);
     const qc = useQueryClient();
     const [message, setMessage] = useState("");
     const [sending, setSending] = useState(false);
+    const isCloudUser = useAuthStore((s) => s.user?.role === "CLOUD_USER");
 
     const { data: ticket, isLoading } = useQuery({
         queryKey: ["ticket", id],
         queryFn: () => ticketService.get(id),
+        refetchInterval: 10000,
     });
 
     const { data: messages = [] } = useQuery({
         queryKey: ["ticket-messages", id],
         queryFn: () => ticketService.listMessages(id),
+        enabled: !isCloudUser,
     });
 
     const send = async (e: React.FormEvent) => {
@@ -92,10 +96,18 @@ export default function TicketDetailPage({ params }: { params: Promise<{ id: str
                     <div className="mt-1.5 flex flex-wrap gap-2">
                         <Badge variant="info">{ticket.priority}</Badge>
                         <Badge variant="muted">{ticket.status}</Badge>
+                        {ticket.customer_phone && <Badge variant="muted">{ticket.customer_phone}</Badge>}
                     </div>
                 </div>
             </div>
 
+            {isCloudUser && (
+                <Card><CardContent className="py-4">
+                    <p className="mb-2 text-sm font-semibold">Problem description</p>
+                    <p className="whitespace-pre-wrap text-sm">{ticket.description}</p>
+                </CardContent></Card>
+            )}
+            {!isCloudUser && <>
             {/* Conversation card – forced theme colors */}
             <Card
                 className="border"
@@ -115,6 +127,7 @@ export default function TicketDetailPage({ params }: { params: Promise<{ id: str
                     <div className="w-[150px] shrink-0">
                         <Select
                             value={ticket.status}
+                            disabled={isCloudUser}
                             onChange={(e) => changeStatus(e.target.value as TicketStatus)}
                             options={[
                                 { label: "Open", value: "OPEN" },
@@ -198,6 +211,7 @@ export default function TicketDetailPage({ params }: { params: Promise<{ id: str
                     </form>
                 </CardContent>
             </Card>
+            </>}
         </div>
     );
 }

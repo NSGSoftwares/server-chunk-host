@@ -144,3 +144,27 @@ class CloudUser(models.Model):
             return f"Partner: {self.owner_partner.name}"
         return "System (Direct)"
 
+    def save(self, *args, **kwargs):
+        """Keep rental Windows accounts locked to the no-interactive-access policy."""
+        update_fields = kwargs.get("update_fields")
+        if self.subscription_type == self.SubscriptionType.RENTAL:
+            self.rdp_access = False
+            self.block_main_drive = True
+            self.block_control_panel = True
+            if update_fields is not None:
+                kwargs["update_fields"] = set(update_fields) | {
+                    "rdp_access", "block_main_drive", "block_control_panel",
+                }
+
+        super().save(*args, **kwargs)
+
+        # Keep the legacy resource-privilege row aligned with the canonical
+        # CloudUser policy, including rows created before this restriction.
+        if self.subscription_type == self.SubscriptionType.RENTAL:
+            from apps.privileges.models import Privilege
+
+            Privilege.objects.filter(user_id=self.pk).update(
+                rdp_access=False,
+                allowed_groups=[],
+            )
+

@@ -87,6 +87,13 @@ class ResourcePrivilegePermission(BasePermission):
 
     def has_object_permission(self, request, view, obj):
         user = request.user
+        # Rental accounts are deliberately non-interactive and cannot receive
+        # Windows resource grants, even when the caller is a super admin.
+        if (
+            obj.user.subscription_type == CloudUser.SubscriptionType.RENTAL
+            and request.method not in ("GET", "HEAD", "OPTIONS")
+        ):
+            return False
         if (
             getattr(user, "is_super_admin", False)
             or getattr(user, "is_superuser", False)

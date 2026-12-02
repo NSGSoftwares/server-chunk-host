@@ -28,5 +28,11 @@ class Privilege(models.Model):
         db_table = "privileges"
         ordering = ["-updated_at"]
 
+    def save(self, *args, **kwargs):
+        if self.user_id and self.user.subscription_type == "RENTAL":
+            self.rdp_access = False
+            self.allowed_groups = []
+        super().save(*args, **kwargs)
+
     def __str__(self) -> str:
         return f"Privileges for {self.user.username}"

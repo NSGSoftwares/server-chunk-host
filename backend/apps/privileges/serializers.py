@@ -17,6 +17,10 @@ class PrivilegeSerializer(serializers.ModelSerializer):
 
     def to_representation(self, instance: Privilege) -> dict[str, object]:
         data = super().to_representation(instance)
+        if instance.user.subscription_type == instance.user.SubscriptionType.RENTAL:
+            data["rdp_access"] = False
+            data["allowed_groups"] = []
+            return data
         # CloudUser is the canonical record for account privileges; retain the
         # legacy Privilege value only for older users whose field is still NULL.
         if instance.user.rdp_access is not None:

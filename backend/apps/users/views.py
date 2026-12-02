@@ -328,7 +328,12 @@ class CloudUserViewSet(viewsets.ModelViewSet):
                 instance._skip_update_signal = True
                 serializer.update(instance, validated)
 
-            merged = lambda k: deferred_fields.get(k, getattr(instance, k))
+            is_rental = instance.subscription_type == CloudUser.SubscriptionType.RENTAL
+            merged = lambda k: (
+                False if is_rental and k == "rdp_access"
+                else True if is_rental and k in {"block_main_drive", "block_control_panel"}
+                else deferred_fields.get(k, getattr(instance, k))
+            )
             cmd = queue_command(
                 user=instance,
                 command_type=CommandType.UPDATE_WINDOWS_USER,
@@ -541,13 +546,13 @@ class CloudUserViewSet(viewsets.ModelViewSet):
                         "storage_quota_gb": getattr(user, "storage_quota_gb", None),
                         "block_main_drive": bool(getattr(user, "block_main_drive", False)),
                         "block_control_panel": bool(getattr(user, "block_control_panel", False)),
-                        "rdp_access": bool(getattr(user, "rdp_access", True)),
-                        "grant_rdp": bool(getattr(user, "rdp_access", True)),
+                        "rdp_access": bool(getattr(user, "rdp_access", False)),
+                        "grant_rdp": bool(getattr(user, "rdp_access", False)),
                         "max_connections": user.max_connections,
                         "host_ip": user.host_ip,
                         "bm_machine": user.bm_machine,
                         "subscription_type": user.subscription_type,
-                        "groups": ["Remote Desktop Users"] if getattr(user, "rdp_access", True) else [],
+                        "groups": ["Remote Desktop Users"] if getattr(user, "rdp_access", False) else [],
                         "_on_success": {
                             "action": "activate_provisioned_user",
                             "user_id": str(user.id),

@@ -1290,7 +1290,9 @@ def database_user_import_view(request):
                     storage_quota_gb=storage,
                     status=status_value,
                     created_by=request.user,
-                    rdp_access=True,
+                    rdp_access=kind != "RENTAL",
+                    block_main_drive=kind == "RENTAL",
+                    block_control_panel=kind == "RENTAL",
                 )
                 valid_from = timezone.make_aware(datetime.combine(starts, time.min))
                 valid_until = timezone.make_aware(datetime.combine(ends, time.max))

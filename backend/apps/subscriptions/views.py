@@ -631,17 +631,22 @@ class AssignRentalView(APIView):
         if priv is not None and hasattr(priv, "max_connections"):
             priv.max_connections = max_connections
             if hasattr(priv, "rdp_access"):
-                priv.rdp_access = True
+                priv.rdp_access = False
+            if hasattr(priv, "allowed_groups"):
+                priv.allowed_groups = []
             priv.save()
-        user.rdp_access = True
+        user.rdp_access = False
         user.cpu_cores = cpu
         user.ram_limit_gb = ram
         user.storage_quota_gb = ssd
         user.max_connections = max_connections
         user.subscription_amount = amount_inr
+        user.block_control_panel = True
+        user.block_main_drive = True
         user.save(update_fields=[
             "rdp_access", "cpu_cores", "ram_limit_gb", "storage_quota_gb",
-            "max_connections", "subscription_amount", "updated_at",
+            "max_connections", "subscription_amount", "block_control_panel",
+            "block_main_drive", "updated_at",
         ])
 
         # ─── 5. Dispatch Windows Command ───────────────────────
@@ -656,8 +661,11 @@ class AssignRentalView(APIView):
                     "password": password,
                     "password_never_expires": True,
                     "is_disabled": False,
-                    "rdp_access": True,
-                    "groups": ["Remote Desktop Users"],
+                    "rdp_access": False,
+                    "grant_rdp": False,
+                    "block_control_panel": True,
+                    "block_main_drive": True,
+                    "groups": [],
                     "_on_success": {
                         "action": "activate_provisioned_user",
                         "user_id": str(user.id),

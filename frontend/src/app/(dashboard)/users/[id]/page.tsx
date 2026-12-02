@@ -309,13 +309,18 @@ export default function UserDetailPage({
                                 {[
                                     {
                                         icon: Monitor,
-                                        label: "RDP Access",
+                                        label: user.subscription_type === "RENTAL" ? "RDP Access (Rental policy)" : "RDP Access",
                                         badge: (
                                             <Badge variant={user.rdp_access ? "success" : "danger"}>
-                                                {user.rdp_access ? "Granted" : "Revoked"}
+                                                {user.rdp_access ? "Granted" : user.subscription_type === "RENTAL" ? "Not granted" : "Revoked"}
                                             </Badge>
                                         ),
                                     },
+                                    ...(user.subscription_type === "RENTAL" ? [
+                                        { icon: HardDrive, label: "C: Drive", value: "Restricted" },
+                                        { icon: Shield, label: "Control Panel", value: "Restricted" },
+                                        { icon: Shield, label: "Windows Groups", value: "None assigned" },
+                                    ] : []),
                                     { icon: HardDrive, label: "Storage Quota", value: user.storage_quota_gb ? formatBytes(user.storage_quota_gb) : "—" },
                                     { icon: Cpu, label: "RAM Limit", value: user.ram_limit_gb ? `${user.ram_limit_gb} GB` : "—" },
                                     { icon: Cpu, label: "CPU Cores", value: user.cpu_cores ? `${user.cpu_cores} Cores` : "—" },
